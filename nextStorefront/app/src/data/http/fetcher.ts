@@ -22,7 +22,7 @@ export const createFetcher = (config: FetcherConfig, loginStoreApi?: LoginStoreA
   // 💡 Definición de la función fetcher (ahora recursiva)
   const fetcher = async (path?: string, options?: RequestInit, isRetry = false): Promise<any> => {
    
-    const url = path ? `${config.baseUrl}${path}` : config.baseUrl;
+    const url = path ? path : config.baseUrl;
     const allHeaders = new Headers(config.headers);
 
     if (options?.headers) {
@@ -39,19 +39,20 @@ export const createFetcher = (config: FetcherConfig, loginStoreApi?: LoginStoreA
     if (config.provider === "Shopify") {
       allHeaders.set("X-Shopify-Storefront-Access-Token", config?.accessToken);
     }
+
     if (authToken) {
       if (config.provider === "Shopify") {
         allHeaders.set("Authorization", `Bearer ${authToken}`);
       } else if (config.provider === "Vtex") {
-        allHeaders.set("VtexIdclientAutCookie", authToken);
+        // 💡 CORRECCIÓN: El token de autenticación de VTEX es una cookie.
+        cookies.push(`VtexIdclientAutCookie=${authToken}`);
       } else {
         allHeaders.set("Authorization", `Bearer ${authToken}`);
       }
     }
 
-      if (config.provider === "Vtex" && orderFormId) {
-      
-        cookies.push(`checkout.vtex.com=__ofid=${orderFormId}`);
+    if (config.provider === "Vtex" && orderFormId) {
+      cookies.push(`checkout.vtex.com=__ofid=${orderFormId}`);
     }
 
       if (cookies.length > 0) {
@@ -61,8 +62,11 @@ export const createFetcher = (config: FetcherConfig, loginStoreApi?: LoginStoreA
 
         allHeaders.set("Cookie", existingCookie ? `${existingCookie}; ${newCookie}` : newCookie);
     }
-
-  console.log("orderForm.orderFormId)", allHeaders)
+ 
+ console.log("fetcher", url, {
+      ...options,
+      headers: allHeaders,
+    })
     const response = await fetch(url, {
       ...options,
       headers: allHeaders,

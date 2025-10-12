@@ -1,6 +1,6 @@
 // src/data/providers/queriesVtex.ts
 
-export const PRODUCT_SEARCH_QUERY = `
+export const PRODUCT_SEARCH_QUERY = /* GraphQL */  `
   fragment ProductFragment on Product {
     cacheId
     productId
@@ -173,7 +173,7 @@ export const PRODUCT_SEARCH_QUERY = `
   }
 `;
 
-export const PRODUCT_DETAIL_QUERY = `query product(
+export const PRODUCT_DETAIL_QUERY = /* GraphQL */  `query product(
     $slug: String
     $identifier: ProductUniqueIdentifier
     $regionId: String
@@ -538,3 +538,29 @@ export const PRODUCT_DETAIL_QUERY = `query product(
       }
     }
   }`
+
+
+export const UPDATE_ITEMS_MUTATION = /* GraphQL */ `
+  mutation updateItems(
+    $orderFormId: ID
+    $orderItems: [ItemInput]
+    $splitItem: Boolean
+  ) {
+    updateItems(
+      orderFormId: $orderFormId
+      orderItems: $orderItems
+      splitItem: $splitItem
+    ) @context(provider: "vtex.checkout-graphql") {
+      id
+      items{
+        id
+        quantity
+        price
+        uniqueId
+        name
+        
+      }
+    }
+  }
+`;
+

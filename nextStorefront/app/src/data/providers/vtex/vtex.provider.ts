@@ -1,17 +1,20 @@
 // src/data/providers/vtex.provider.ts
 
 import { AuthRepository } from "@/app/src/domain/repositories/auth.repository";
-import { saveVtexAuthCookies, saveVtexOrderFormId } from "@/app/src/shared/utils/auth-storage.util";
+import { getVtexOrderFormId, saveVtexAuthCookies, saveVtexOrderFormId } from "@/app/src/shared/utils/auth-storage.util";
 import { Product as DomainProduct } from "../../../domain/entities/product";
 import { createFetcher } from "../../http/fetcher";
 import {
   PRODUCT_DETAIL_QUERY,
   PRODUCT_SEARCH_QUERY,
+  UPDATE_ITEMS_MUTATION,
 } from "../queries/queriesVtex";
 import {
+  mapVtexOrderFormToCart,
   mapVtexProductDetailToDomain,
   mapVtexProductToDomain,
 } from "./vtex.mapper";
+import { Cart } from "./vtex.types/vtex.cart.types";
 import { VtexOrderForm } from "./vtex.types/vtex.orderform.types";
 import { VTEXProductClass } from "./vtex.types/vtex.product.types";
 import { ProductFetchInput, Products as VtexProducts } from "./vtex.types/vtex.products.types";
@@ -27,6 +30,9 @@ interface LoginStoreApi {
 export class VtexProvider implements AuthRepository {
   private readonly apiCall;
   private readonly accountName: string;
+  private readonly storeUrl: string;
+  private readonly workspace: string;
+
 
   // 💡 MODIFICACIÓN: Aceptamos loginStoreApi como el cuarto parámetro
   constructor(
@@ -35,6 +41,9 @@ export class VtexProvider implements AuthRepository {
     authCookies?: string,
     loginStoreApi?: LoginStoreApi
   ) {
+    this.storeUrl = storeUrl;
+    this.workspace = workspace;
+
     // ... Lógica para extraer el nombre de la cuenta (permanece igual)
     const matches = storeUrl.match(/https?:\/\/([^.]+)\.myvtex\.com/i);
     let fullAccountName = matches ? matches[1] : "";
@@ -49,7 +58,7 @@ export class VtexProvider implements AuthRepository {
 
     const { fetcher } = createFetcher(
       {
-        baseUrl: `${storeUrl}?workspace=${workspace}`,
+        baseUrl: `${storeUrl}/_v/private/graphql/v1?workspace=${workspace}`,
         provider: "Vtex",
         headers: {
           "Content-Type": "application/json",
@@ -103,7 +112,9 @@ export class VtexProvider implements AuthRepository {
     // ...
   }
 
-  async fetchProduct(slug: string): Promise<DomainProduct | null> {
+  async fetchProduct(slug: string,  
+    prefetchKey?: string,
+    isPrefetchAction: boolean = false): Promise<DomainProduct | null> {
     // ... (Tu implementación de fetchProduct)
     // ...
     let parsedSlug = slug.startsWith("/") ? slug.substring(1) : slug;
@@ -120,6 +131,8 @@ export class VtexProvider implements AuthRepository {
             query: PRODUCT_DETAIL_QUERY,
             variables: { slug: parsedSlug },
           }),
+            prefetchKey: prefetchKey, 
+           isPrefetchAction: isPrefetchAction, 
         });
 
       const rawProduct = response.data.product;
@@ -265,11 +278,131 @@ export class VtexProvider implements AuthRepository {
     return finalVtexToken;
   }
 
-  async addToCart(productId: string, quantity: number): Promise<boolean> {
-    console.log(
-      `Adding product ${productId} with quantity ${quantity} to VTEX cart.`
-    );
-    return true;
+  async addToCart(productId: string, quantity: number): Promise<any> {
+    // Este método podría ser llamado por un `syncCart` con un solo item,
+    // pero lo mantenemos por si se necesita una acción directa.
+    return this.syncCart([{ id: productId, quantity, seller: '1' }]);
+  }
+
+  async syncCart(items: { id: string; quantity: number; seller: string; uniqueId?: string }[]): Promise<Cart> {
+    const orderFormId = await getVtexOrderFormId();
+    if (!orderFormId) {
+      throw new Error("No OrderForm ID found. Cannot sync cart.");
+    }
+
+    const url = `${this.storeUrl}/api/checkout/pub/orderForm/${orderFormId}/items`;
+
+    // El cuerpo de la petición REEMPLAZA todos los items del carrito con esta nueva lista.
+    // Es perfecto para nuestro patrón de sincronización.
+    const body = {
+      orderItems: items.map(item => ({
+        id: item.id,
+        quantity: item.quantity,
+        seller: item.seller ?? '1',
+        uniqueId: item.uniqueId, // Se añade el uniqueId si está presente
+      })),
+    };
+
+  
+  
+
+    console.log("body",url, body)
+    try {
+      const updatedOrderForm: VtexOrderForm = await this.apiCall(url, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        }
+      });
+
+      console.log('Cart synced successfully with VTEX.');
+      // ✨ CAMBIO CLAVE: Mapeamos la respuesta antes de devolverla.
+      return mapVtexOrderFormToCart(updatedOrderForm);
+
+    } catch (error) {
+      console.error('Failed to sync cart with VTEX:', error);
+      throw error;
+    }
+  }
+
+  async updateCartItems(items: { itemIndex: number; quantity: number; id: string; uniqueId: string; seller: string; }[]): Promise<{ success: boolean; quantity: number; }> {
+    const orderFormId = await getVtexOrderFormId();
+    if (!orderFormId) {
+      throw new Error("No OrderForm ID found. Cannot update cart items.");
+    }
+
+    // El endpoint de GraphQL es diferente al de REST
+    const url = `${this.storeUrl}/_v/private/graphql/v1?workspace=${this.workspace}`; // Usamos la propiedad de la clase
+
+    const variables = {
+      orderFormId: orderFormId,
+      orderItems: items.map(item => ({
+        uniqueId: item.uniqueId, // ID de la línea del carrito
+        seller: item.seller || '1',
+        quantity: String(item.quantity),
+      }))
+    };
+
+console.log("variables", variables)
+    try {
+      // Usamos apiCall, pero apuntando a la URL de GraphQL
+      const response: { data: { updateItems: VtexOrderForm } } = await this.apiCall(url, {
+        method: 'POST',
+        body: JSON.stringify({
+          query: UPDATE_ITEMS_MUTATION,
+          variables: variables,
+        }),
+      });
+
+      console.log("response",response);
+      console.log('Cart items updated successfully via GraphQL.');
+
+      // Devolvemos un objeto con el éxito y la cantidad actualizada del primer item.
+      // Esto es útil si VTEX ajusta la cantidad (ej. por stock).
+      const updatedItem = response.data.updateItems.items.find(
+        (item: any) => item.uniqueId === items[0].uniqueId
+      );
+      return { success: true, quantity: updatedItem?.quantity ?? items[0].quantity };
+
+    } catch (error) {
+      console.error('Failed to update cart items via GraphQL:', error);
+      throw error;
+    }
+  }
+
+  async removeAllCartItems(): Promise<Cart> {
+
+    console.log("ENTRE removeAllCartItems")
+    // 1. Obtener el estado actual y real del carrito desde el servidor.
+    // Llamamos al método getOrderForm de esta misma clase.
+    const currentOrderForm = await this.getOrderForm();
+
+    const itemsToClear = currentOrderForm.items;
+
+    // Si el carrito ya está vacío, devolvemos el estado actual mapeado.
+    if (!itemsToClear || itemsToClear.length === 0) {
+      console.log("Cart is already empty on the server.");
+      return mapVtexOrderFormToCart(currentOrderForm);
+    }
+
+    // 2. Construir el payload para la mutación, usando la información obtenida.
+    const itemsToUpdate = itemsToClear.map((item, index) => ({
+      itemIndex: index,
+      quantity: 0,
+      id: item.id,
+      uniqueId: item.uniqueId,
+      seller: item.seller || '1',
+    }));
+
+
+  
+   
+    console.log("itemsToUpdate>>>>>>>>>>>>>>>>>>>>>", itemsToUpdate)
+    // 3. Ejecutar la mutación `updateCartItems` para vaciar el carrito.
+    // Reutilizamos el método que ya usa la mutación GraphQL.
+    return this.updateCartItems(itemsToUpdate);
   }
 
   async placeOrder(): Promise<boolean> {
@@ -287,7 +420,8 @@ export class VtexProvider implements AuthRepository {
       );
     }
 
-    const orderFormUrl = `https://${ACCOUNT}.myvtex.com/api/checkout/pub/orderForm/${orderFormId || ''}`;
+    const currentOrderFormId = orderFormId || await getVtexOrderFormId();
+    const orderFormUrl = `https://${ACCOUNT}.myvtex.com/api/checkout/pub/orderForm/${currentOrderFormId || ''}`;
     // Si orderFormId es vacío, VTEX lo interpreta como "crear nuevo".
 
     try {

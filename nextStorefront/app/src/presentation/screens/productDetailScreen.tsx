@@ -9,11 +9,11 @@ interface ProductDetailScreenProps {
 }
 
 const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ productId }) => {
-const { useProductDetailStore, useOrderFormStore } = useStorefront();
+const { useProductDetailStore, useCartStore } = useStorefront();
   const { product, isLoading, error, fetchProductDetail } = useProductDetailStore();
-  const { addItem } = useOrderFormStore();
+  const { addItem } = useCartStore();
   const { width } = useWindowDimensions(); // 👈 Call the hook here
-
+console.log("Product DETAIL")
   useEffect(() => {
     if (productId) {
       fetchProductDetail(productId);

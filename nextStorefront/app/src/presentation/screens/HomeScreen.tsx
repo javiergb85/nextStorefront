@@ -4,12 +4,13 @@ import { Link } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import SearchInput from "../components/SearchInput";
 
 const HomeScreen = () => {
   const insets = useSafeAreaInsets();
 
-  // 1. Define el path de la ruta de categorías/marcas
-  const path = "/hombre/boxers/azul/liso";
+  // 1. Define los segmentos de la ruta de categorías/marcas
+  const pathSegments = ["hombre", "boxers", "azul", "liso"];
 
   // 2. Define los parámetros de query (los "selectedFacets" y otros filtros)
   // Estos irían después del '?' en la URL
@@ -23,6 +24,7 @@ const HomeScreen = () => {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <SearchInput />
       <Text style={styles.title}>Simulación de Búsqueda VTEX</Text>
       <Text style={styles.subtitle}>
         Presiona el botón para navegar a la ruta de prueba.
@@ -34,15 +36,26 @@ const HomeScreen = () => {
       */}
       <Link
         href={{
-          pathname: path,
-          params: queryParams,
+          // Apuntamos al archivo de ruta que debe manejar esto
+          pathname: "/[...vtexPath]",
+          // Pasamos los segmentos y los query params
+          params: { vtexPath: pathSegments, ...queryParams },
         }}
         asChild // Usamos asChild para aplicar el TouchableOpacity
       >
         <TouchableOpacity style={styles.button}>
           <Text style={styles.buttonText}>Ir a Productos (Ruta de Prueba)</Text>
           <Text style={styles.buttonSubText}>
-            {path}?priceRange={queryParams.priceRange}
+            /{pathSegments.join("/")}?priceRange={queryParams.priceRange}
+          </Text>
+        </TouchableOpacity>
+      </Link>
+
+      <Link href="/cart" asChild>
+        <TouchableOpacity style={ styles.cartButton}>
+          
+          <Text style={styles.buttonSubTextCart}>
+            Ir a carrito
           </Text>
         </TouchableOpacity>
       </Link>
@@ -78,6 +91,16 @@ const styles = StyleSheet.create({
     width: "100%",
     elevation: 3,
   },
+  cartButton: {
+    marginTop: 20,
+    borderRadius: 8,
+     width: 100,
+     height: 60,
+     alignItems: "center",
+     justifyContent: "center",
+    // Un azul diferente para distinguirlo
+    backgroundColor: "#17a2b8",
+  },
   buttonText: {
     color: "white",
     fontSize: 18,
@@ -86,6 +109,11 @@ const styles = StyleSheet.create({
   buttonSubText: {
     color: "#E0E0E0",
     fontSize: 10,
+    marginTop: 5,
+  },
+  buttonSubTextCart: {
+    color: "#000",
+    fontSize: 20,
     marginTop: 5,
   },
 });

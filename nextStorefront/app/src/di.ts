@@ -6,6 +6,10 @@ import { EcommerceRepositoryImpl } from "./data/repositories/ecommerce.repositor
 import { GetProductDetailUseCase } from "./domain/use-cases/get-product-detail";
 import { GetProductsUseCase } from "./domain/use-cases/get-products.use-case";
 import { LoginUseCase } from "./domain/use-cases/login.use-case";
+import { RemoveAllCartItemsUseCase } from "./domain/use-cases/remove-all-cart-items.use-case";
+import { RemoveCartItemUseCase } from "./domain/use-cases/remove-cart-item.use-case";
+import { SyncCartUseCase } from "./domain/use-cases/sync-cart.use-case";
+import { UpdateCartItemUseCase } from "./domain/use-cases/update-cart-item.use-case";
 
 
 // 💡 Interfaz necesaria para la inyección (la misma que en el fetcher/context)
@@ -30,11 +34,19 @@ export function initializeServices(config: any, loginStoreApi: LoginStoreApi) {
   const getProductDetailUseCase = new GetProductDetailUseCase(ecommerceRepository);
 
   const loginUseCase = new LoginUseCase(ecommerceProvider);
+  const syncCartUseCase = new SyncCartUseCase(ecommerceRepository);
+  const updateCartItemUseCase = new UpdateCartItemUseCase(ecommerceRepository);
+  const removeCartItemUseCase = new RemoveCartItemUseCase(ecommerceRepository);
+  const removeAllCartItemsUseCase = new RemoveAllCartItemsUseCase(ecommerceRepository);
 
   // Devolvemos todas las dependencias en un solo objeto.
   return {
     getProductsUseCase,
     getProductDetailUseCase,
     loginUseCase,
+    syncCartUseCase,
+    updateCartItemUseCase,
+    removeCartItemUseCase,
+    removeAllCartItemsUseCase,
   };
 }

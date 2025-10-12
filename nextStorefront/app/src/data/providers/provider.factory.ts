@@ -4,7 +4,8 @@ import { VtexProvider } from './vtex/vtex.provider';
 // Esto garantiza que ambos tienen un método de login.
 import { Product } from '../../domain/entities/product';
 import { AuthRepository } from '../../domain/repositories/auth.repository';
-import { EcommerceRepository } from '../../domain/repositories/ecommerce.repository';
+import { CartItemInput, EcommerceRepository } from '../../domain/repositories/ecommerce.repository';
+import { Cart } from './vtex/vtex.types/vtex.cart.types';
 import { ProductFetchInput } from './vtex/vtex.types/vtex.products.types';
 
 
@@ -13,6 +14,9 @@ export interface Provider extends AuthRepository {
   fetchProduct(slug: string): Promise<Product | null>;
   addToCart(productId: string, quantity: number): Promise<boolean>;
   placeOrder(): Promise<boolean>;
+  syncCart(items: CartItemInput[]): Promise<Cart>;
+  updateCartItems(items: { itemIndex: number; quantity: number; id: string; uniqueId: string; seller: string; }[]): Promise<{ success: boolean; quantity: number; }>;
+  removeAllCartItems(): Promise<Cart>;
 }
 
 // Define el tipo de la configuración

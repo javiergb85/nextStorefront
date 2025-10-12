@@ -1,7 +1,8 @@
 // src/app/product/[slug].tsx
 import { useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import ProductDetailScreen from './src/presentation/screens/productDetailScreen';
+import ProductDetailScreen from '../src/presentation/screens/productDetailScreen';
+
 
 
 export default function SlugPage() {

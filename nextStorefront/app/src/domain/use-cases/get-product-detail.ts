@@ -9,7 +9,7 @@ export interface GetProductDetailUseCase {
 export class GetProductDetailUseCase implements GetProductDetailUseCase {
   constructor(private repository: EcommerceRepository) {}
 
-  async execute(productId: string): Promise<Either<Error, DomainProduct>> {
-    return this.repository.getProductDetail(productId);
+  async execute(productId: string, prefetchKey?: string,isPrefetchAction:boolean = false ): Promise<Either<Error, DomainProduct>> {
+    return this.repository.getProductDetail(productId, prefetchKey, isPrefetchAction);
   }
 }

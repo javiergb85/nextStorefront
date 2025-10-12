@@ -10,5 +10,3 @@ const HomePageRoute = () => {
 };
 
 export default HomePageRoute;
-
-

@@ -64,14 +64,15 @@ export default function RootLayout() {
           />
           
           <Stack.Screen 
-            name="[slug]"
-            options={{ headerShown: false }}
+            name="product/[slug]" // 👈 CAMBIO: Apunta a la nueva ruta
+            options={{ headerShown: false }} // Puedes añadir un título aquí si quieres, ej: options={{ title: 'Producto' }}
           />
           <Stack.Screen 
             name="[...vtexPath]" // El nombre coincide con el directorio 'app/search/'
             options={{ headerShown: false }} // Ajusta las opciones según necesites
           />
           <Stack.Screen name="login" options={{ headerShown: false }} /> 
+          <Stack.Screen name="cart" options={{ title: 'Mi Carrito' }} /> 
           <Stack.Screen name="+not-found" />
         </Stack>
       </AuthGuard>

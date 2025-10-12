@@ -6,7 +6,7 @@
       "accessToken": "67aa21a79db85c072f321fc65bf551d0"
     },
     "Vtex": {
-      "storeUrl": "https://master--hanesar.myvtex.com/_v/private/graphql/v1",
+      "storeUrl": "https://master--hanesar.myvtex.com",
       "workspace": "master"
     }
   }

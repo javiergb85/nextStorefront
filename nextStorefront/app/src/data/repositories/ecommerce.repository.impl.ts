@@ -1,5 +1,5 @@
 import { Product } from '../../domain/entities/product';
-import { EcommerceRepository } from '../../domain/repositories/ecommerce.repository';
+import { CartItemInput, EcommerceRepository } from '../../domain/repositories/ecommerce.repository';
 import { Either, left, right } from '../../shared/utils/either';
 import { Provider } from '../providers/provider.factory';
 import { ProductFetchInput } from '../providers/vtex/vtex.types/vtex.products.types';
@@ -17,9 +17,9 @@ export class EcommerceRepositoryImpl implements EcommerceRepository {
   }
 
  
-  async getProductDetail(slug: string): Promise<Either<Error, Product>> {
+  async getProductDetail(slug: string, prefetchKey?: string, isPrefetchAction?: boolean): Promise<Either<Error, Product>> {
     try {
-        const product = await this.provider.fetchProduct(slug);
+        const product = await this.provider.fetchProduct(slug, prefetchKey, isPrefetchAction);
         if (!product) {
             return left(new Error("Product not found."));
         }
@@ -35,6 +35,33 @@ export class EcommerceRepositoryImpl implements EcommerceRepository {
       return right(success);
     } catch (error: any) {
       return left(new Error(`Failed to add item to cart: ${error.message}`));
+    }
+  }
+
+  async updateCartItems(items: { itemIndex: number; quantity: number; id: string; uniqueId: string; seller: string; }[]): Promise<Either<Error, any>> {
+    try {
+      const updatedCart = await this.provider.updateCartItems(items);
+      return right(updatedCart);
+    } catch (error: any) {
+      return left(new Error(`Failed to update cart items: ${error.message}`));
+    }
+  }
+
+  async removeAllCartItems(): Promise<Either<Error, any>> {
+    try {
+      const updatedCart = await this.provider.removeAllCartItems();
+      return right(updatedCart);
+    } catch (error: any) {
+      return left(new Error(`Failed to remove all cart items: ${error.message}`));
+    }
+  }
+
+  async syncCart(items: CartItemInput[]): Promise<Either<Error, any>> {
+    try {
+      const updatedCart = await this.provider.syncCart(items);
+      return right(updatedCart);
+    } catch (error: any) {
+      return left(new Error(`Failed to sync cart: ${error.message}`));
     }
   }
 

@@ -148,12 +148,18 @@ export class ShopifyProvider implements AuthRepository {
     );
     return true;
   }
+ 
+
+   async syncCart(items: { id: string; quantity: number; seller: string }[]): Promise<any> { 
+    console.log("SyncCart implementation Shopify")
+   }
 
   async placeOrder(): Promise<boolean> {
     console.log("Placing order on Shopify.");
     return true;
   }
 
-
-
+  async updateCartItems(items: { itemIndex: number; quantity: number }[]): Promise<any> {
+    console.log("UpdateCartItems implementation Shopify")
+  }
 }

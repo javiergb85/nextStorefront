@@ -45,20 +45,32 @@ export default function SearchPage() {
   
   const searchInput = React.useMemo(() => {
     
-     const vtexInput = { ...params };
-     if (pathSegments) {
-        vtexInput.department = pathSegments[0];
-        vtexInput.category = pathSegments[1];
-        vtexInput.subCategory = pathSegments[2];
-        vtexInput.brand = pathSegments[3]; 
+    const vtexInput = { ...params };
+    // Si no hay un término de búsqueda, construimos la ruta a partir de los segmentos.
+    // Si hay un 'term', la búsqueda por texto libre tiene prioridad.
+    if (pathSegments && !params.term) {
+      vtexInput.department = pathSegments[0];
+      vtexInput.category = pathSegments[1];
+      vtexInput.subCategory = pathSegments[2];
+      vtexInput.brand = pathSegments[3]; 
     }
-    
+     
     // Construir el objeto ProductFetchInput final
+
+    console.log("VTEX PARAMS", {
+      query: getSearchPath(vtexInput),
+      fullText: getQuery(vtexInput),
+      map: getMap(vtexInput),
+      orderBy: (params.orderBy as string) || 'OrderByPriceDESC',
+      
+      // 💡 3. Usamos el estado local de paginación
+      from: pagination.from,
+      to: pagination.to,
+    })
     return {
       query: getSearchPath(vtexInput),
       fullText: getQuery(vtexInput),
       map: getMap(vtexInput),
-     // selectedFacets: getSelectedFacets(vtexInput),
       orderBy: (params.orderBy as string) || 'OrderByPriceDESC',
       
       // 💡 3. Usamos el estado local de paginación

@@ -47,9 +47,16 @@ const QuantitySelector = ({
 
 // Pasa navigation a ProductCard para que pueda navegar
 const ProductCard = ({ product }: { product: DomainProduct }) => {
-  const { items, addItem, updateItemQuantity, removeItem } =
-    useStorefront().useOrderFormStore();
-  const cartItem = items.find((item) => item.id === product.id);
+  // 1. Obtenemos el objeto 'cart' completo en lugar de 'items'
+  const { cart, addItem, updateItemQuantity, removeItem } =
+    useStorefront().useCartStore();
+  
+  // 2. Buscamos el item comparando el ID del producto correctamente
+  const cartItem = cart?.items?.find(
+    (item) => item.product.id === product.id
+  );
+
+
 
   const handleIncrease = () => {
     if (cartItem) {
@@ -74,7 +81,7 @@ const ProductCard = ({ product }: { product: DomainProduct }) => {
     // La ruta debe ser la que definas para la PDP, por ejemplo: [slug].tsx
     <Link
       href={{
-        pathname: "/[slug]",
+        pathname: "/product/[slug]", // 👈 CAMBIO: Usa la nueva ruta con prefijo
         params: {
           slug: encodeURIComponent(product?.slug || "") || product?.slug,
         },
@@ -124,7 +131,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({
   const { products, isLoading, error, fetchProducts, isFetchingMore } =
     useProductStore();
   const { logout } = useLoginStore();
-
+console.log("products", JSON.stringify(products))
   // Componente de encabezado personalizado
   const CustomHeader = () => (
     <View style={[styles.headerContainer, { paddingTop: insets.top }]}>

@@ -1,8 +1,8 @@
 import React, { createContext, ReactNode, useContext, useMemo } from "react";
 import { initializeServices } from "../di";
 import * as vtexSearchUtils from '../shared/utils/vtex-search.utils';
+import { createCartStore } from "../store/createCartStore";
 import { createLoginStore } from "../store/createLoginStore";
-import { createOrderFormStore } from "../store/createOrderFormState";
 import { createProductDetailStore } from "../store/createProductDetailStore";
 import { createProductStore } from "../store/createProductStore";
 // 💡 Interfaz necesaria para la API del store (debe estar disponible globalmente)
@@ -22,13 +22,23 @@ interface Services {
     typeof initializeServices
   >["getProductDetailUseCase"];
   loginUseCase: ReturnType<typeof initializeServices>["loginUseCase"];
+  syncCartUseCase: ReturnType<typeof initializeServices>["syncCartUseCase"];
+  updateCartItemUseCase: ReturnType<
+    typeof initializeServices
+  >["updateCartItemUseCase"];
+  removeCartItemUseCase: ReturnType<
+    typeof initializeServices
+  >["removeCartItemUseCase"];
+  removeAllCartItemsUseCase: ReturnType<
+    typeof initializeServices
+  >["removeAllCartItemsUseCase"];
 }
 
 interface StorefrontHooks {
   useProductStore: ReturnType<typeof createProductStore>;
   useLoginStore: ReturnType<typeof createLoginStore>;
   useProductDetailStore: ReturnType<typeof createProductDetailStore>;
-  useOrderFormStore: ReturnType<typeof createOrderFormStore>; 
+  useCartStore: ReturnType<typeof createCartStore>; 
   utils: {
     vtexSearch: typeof vtexSearchUtils;
     // Aquí puedes añadir otras utilidades generales
@@ -81,7 +91,13 @@ export const StorefrontProvider: React.FC<StorefrontProviderProps> = ({
       useProductDetailStore: createProductDetailStore(
         services.getProductDetailUseCase
       ),
-      useOrderFormStore: createOrderFormStore(),
+      // 💡 Pasamos el caso de uso requerido a la fábrica del store
+      useCartStore: createCartStore(
+        services.syncCartUseCase,
+        services.updateCartItemUseCase,
+        services.removeCartItemUseCase,
+        services.removeAllCartItemsUseCase
+      ),
         utils: {
         vtexSearch: vtexSearchUtils,
       },

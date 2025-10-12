@@ -42,6 +42,13 @@ export const createProductDetailStore = (getProductDetailUseCase: GetProductDeta
         }
       );
     },
+
+    prefetchProductDetail: async (slug: string) => {
+    // 💡 Acción 2: Dispara la carga normal (que usará el recurso precargado).
+    // Aquí el Provider/Fetcher verá la prefetchKey y la usará para buscar en caché.
+    const product = await getProductDetailUseCase.execute(slug, slug, true); 
+    // ... (Actualizar store con product)
+},
     
     clearProductDetail: () => {
       set({ product: null, isLoading: false, error: null });
