@@ -1,3 +1,5 @@
+import { SkuItem, SkuSpecification } from "./product-variant";
+
 export interface Product {
   id: string; // productId para VTEX, id para Shopify
   name: string; // productName para VTEX, title para Shopify
@@ -7,4 +9,8 @@ export interface Product {
   listPrice?: number; // Precio de lista, si existe
   available: boolean; // Si el producto está disponible
   slug?: string;
+
+  // --- Información de Variantes (SKUs) ---
+  skuSpecifications?: SkuSpecification[];
+  skus?: SkuItem[];
 }
